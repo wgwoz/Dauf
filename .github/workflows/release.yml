@@ -1,0 +1,60 @@
+
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build firmware
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            ninja-build \
+            gcc-arm-none-eabi \
+            libnewlib-arm-none-eabi \
+            build-essential
+
+      - name: Checkout Pico SDK
+        uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.3.1
+          path: pico-sdk
+          submodules: recursive
+
+      - name: Configure CMake
+        run: |
+          cmake -S Dauf -B build -G Ninja \
+            -DPICO_SDK_PATH=${{ github.workspace }}/pico-sdk \
+            -DPICO_BOARD=pico
+
+      - name: Build firmware
+        run: cmake --build build --parallel
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            build/Dauf.uf2
+            build/Dauf.elf
+            build/Dauf.bin
+            build/Dauf.hex
+          fail_on_unmatched_files: true
