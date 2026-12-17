@@ -56,6 +56,8 @@
 #include "semphr.h"
 #include "hardware/sync.h"
 
+void vl53l0x_bus_init(SemaphoreHandle_t mutex);
+
 #define LED_PIN          25   /* Pico 2 built-in LED (NOT valid on Pico 2 W) */
 
 /* Mode switch + IR receiver */
@@ -1128,6 +1130,8 @@ int main() {
         printf("[NV] ERROR: could not create I2C mutex; refusing to start tasks\n");
         while (1) tight_loop_contents();
     }
+
+    vl53l0x_bus_init(i2c_mutex);
 
     /* Restore the P1R state and the QRE thresholds before any task can use them. */
     nv_load();
